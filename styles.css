@@ -852,3 +852,13 @@ a.dato-ico.ico-accion:active { transform: scale(.92); }
 .accion { min-width: 0; }
 .accion .acc-txt { min-width: 0; max-width: 100%; }
 .accion .acc-num { max-width: 100%; overflow: hidden; text-overflow: ellipsis; }
+
+/* =====================================================================
+   v1.18.0 — Listado: las observaciones de la ficha se ven también en la fila
+   (como mucho dos líneas; el texto entero está en la ficha)
+   ===================================================================== */
+.fila-nota { display: flex; align-items: flex-start; gap: 7px; margin-top: 4px; padding: 6px 10px; background: var(--acento-suave); border-radius: 10px; font-size: 13px; line-height: 1.4; color: var(--tinta); cursor: pointer; min-width: 0; }
+.fila-nota svg { flex: none; margin-top: 2px; }
+.fila-nota > span { display: -webkit-box; -webkit-box-orient: vertical; -webkit-line-clamp: 2; overflow: hidden; overflow-wrap: anywhere; }
+@media (max-width: 699px) { .columna .fila-nota { grid-column: 1 / -1; } }
+@media (min-width: 1180px) { .columna .fila-nota { grid-column: 2 / -1; grid-row: 5; margin-top: 8px; } }

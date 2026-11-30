@@ -66,7 +66,8 @@
     info: '<circle cx="12" cy="12" r="9"/><path d="M12 11v6M12 7.5v.01"/>',
     pin: '<path d="M12 21s-7-6.2-7-12a7 7 0 0114 0c0 5.8-7 12-7 12z"/><circle cx="12" cy="9" r="2.5"/>',
     casa: '<path d="M3 10.5L12 3l9 7.5"/><path d="M5 9.5V20h5v-6h4v6h5V9.5"/>',
-    editar: '<path d="M4 20h4L19 9l-4-4L4 16v4z"/><path d="M13.5 6.5l4 4"/>'
+    editar: '<path d="M4 20h4L19 9l-4-4L4 16v4z"/><path d="M13.5 6.5l4 4"/>',
+    nota: '<path d="M5 4h14v12h-9l-5 4z"/><path d="M9 8.5h6M9 11.5h4"/>'
   };
   const ico = (n, sz = 20, color = 'currentColor', w = 2) => `<svg width="${sz}" height="${sz}" viewBox="0 0 24 24" fill="none" stroke="${color}" stroke-width="${w}" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true">${P[n]}</svg>`;
   const estrella = (fill, sz = 13) => `<svg width="${sz}" height="${sz}" viewBox="0 0 24 24" fill="${fill}" aria-hidden="true"><path d="M12 2.5l2.9 6.1 6.6.8-4.9 4.6 1.3 6.6L12 17.3l-5.9 3.3 1.3-6.6-4.9-4.6 6.6-.8z"/></svg>`;
@@ -1142,6 +1143,7 @@
             ${p.estado === 'inactivo' ? '<span class="pastilla inact">Cerrado</span>' : p._trab ? '<span class="pastilla trab">Trabajado con nosotros</span>' : ''}
             ${p.sin_verificar ? '<span class="pastilla sinv">Sin verificar</span>' : ''}
           </span>
+          ${p.notas ? `<span class="fila-nota" title="${esc(p.notas)}">${ico('nota', 14, '#00758D', 2)}<span>${esc(p.notas)}</span></span>` : ''}
           <span class="fila-val">
             ${p._n ? `${estrellas(Math.round(p._media), 16)}<span class="val-num">${p._media.toFixed(1).replace('.', ',')}</span><span class="val-cuantas">(${p._n} valoraci${p._n === 1 ? 'ón' : 'ones'})</span>` : `<span class="val-cuantas">Sin valoraciones${p._ncom ? ` · ${p._ncom} comentario${p._ncom === 1 ? '' : 's'}` : ''}</span>`}
             ${p.eliminado_en ? '' : (() => { const mia = p._vals.find((v) => sesion && v.usuario_id === sesion.user.id); return `<button class="btn-valorar" data-valorar="${p.id}" title="${mia ? 'Cambiar mi valoración' : 'Valorar este proveedor'}">${mia ? (mia.estrellas ? `${estrella('#E8A317', 13)} Mi nota: ${mia.estrellas}` : `${ico('ok', 14, '#26323A', 2.4)} Mi comentario`) : `${ico('mas', 14, '#26323A', 2.4)} Valorar`}</button>`; })()}

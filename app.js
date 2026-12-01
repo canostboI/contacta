@@ -1253,19 +1253,6 @@
     }
     const famN = p._fam; const moviles = partes(p.moviles); const fijos = partes(p.fijos); const emails = partes(p.emails);
     const telf = moviles[0] || fijos[0]; const mia = p._vals.find((v) => sesion && v.usuario_id === sesion.user.id);
-    const datos = [];
-    // Con enlace, el icono de color también es un botón (llamar a ESE número / escribir a ESE correo)
-    const conIco = (n, html, href, txt) => html.replace('<div class="dato">', href
-      ? `<div class="dato con-ico"><a class="dato-ico ico-${n} ico-accion" href="${esc(href)}" aria-label="${esc(txt)}" title="${esc(txt)}">${ico(n, 18, 'currentColor', 1.9)}</a>`
-      : `<div class="dato con-ico"><span class="dato-ico ico-${n}">${ico(n, 18, 'currentColor', 1.9)}</span>`);
-    if (p.personas) datos.push(`<div class="dato con-ico"><span class="dato-ico ico-contacto">${ico('contacto', 18, 'currentColor', 1.9)}</span><div class="dato-txt"><span class="k">Persona de contacto</span><span class="v">${esc(p.personas)}</span></div></div>`);
-    moviles.forEach((t) => datos.push(conIco('tel', datoCopiable('Móvil', telBonito(t), `tel:${telLink(t)}`), `tel:${telLink(t)}`, 'Llamar al ' + telBonito(t))));
-    fijos.forEach((t) => datos.push(conIco('tel', datoCopiable('Teléfono fijo', telBonito(t), `tel:${telLink(t)}`), `tel:${telLink(t)}`, 'Llamar al ' + telBonito(t))));
-    emails.forEach((m) => datos.push(conIco('correo', datoCopiable('Correo', m, `mailto:${m}`), `mailto:${m}`, 'Escribir a ' + m)));
-    if (p.web) datos.push(`<div class="dato"><div class="dato-txt"><span class="k">Web</span><a class="v" href="${esc(/^https?:/i.test(p.web) ? p.web : 'https://' + p.web)}" target="_blank" rel="noopener">${esc(p.web.replace(/^https?:\/\/(www\.)?/i, '').replace(/\/$/, ''))}</a></div>${ico('web', 18, '#A39A93', 1.8)}</div>`);
-    if (p.poblacion || p.provincia) datos.push(`<div class="dato con-ico"><span class="dato-ico ico-pin">${ico('pin', 18, 'currentColor', 1.9)}</span><div class="dato-txt"><span class="k">Población</span><span class="v">${esc([p.poblacion, p.provincia].filter(Boolean).join(' · '))}</span></div></div>`);
-    if (p.cif) datos.push(datoCopiable('CIF', p.cif));
-    if (p.recomendado_por) datos.push(`<div class="dato"><div class="dato-txt"><span class="k">Recomendado por</span><span class="v">${esc(p.recomendado_por)}</span></div></div>`);
     const borrado = !!p.eliminado_en;
     el.classList.add('pantalla-ficha');
     // Reparto de estrellas (5 → 1) calculado con las valoraciones reales
@@ -1273,7 +1260,7 @@
     const media = p._n ? p._media.toFixed(1).replace('.', ',') : '';
     el.innerHTML = `
       <div class="barra-nav"><a class="btn-texto" href="${esc(ultimaLista)}">${ico('atras', 22, '#26323A', 2.2)}Volver</a><span></span>
-        ${borrado ? '' : `<span class="fi-botones"><a class="btn-texto fi-editar" href="#/editar/${p.id}">${ico('editar', 18, 'currentColor', 2)}Editar</a><button class="btn-texto fi-eliminar" id="a-eliminar2">${ico('papelera', 18, 'currentColor', 2)}Eliminar</button></span>`}</div>
+        ${borrado ? '' : `<span class="fi-botones"><a class="btn-texto fi-editar" href="#/editar/${p.id}" title="Nombre, oficios y empresa cerrada">${ico('editar', 18, 'currentColor', 2)}Más cambios</a><button class="btn-texto fi-eliminar" id="a-eliminar2">${ico('papelera', 18, 'currentColor', 2)}Eliminar</button></span>`}</div>
       ${borrado ? `<div class="marca-sinv" style="border-style:solid;background:#FFF4D6;color:#6B5310">${ico('papelera', 18, '#6B5310', 1.8)}<span>Está en la papelera. <a href="#/papelera" style="text-decoration:underline">Ver papelera</a></span></div>` : ''}
       <div class="identidad ficha-color" style="background:${tono(famN)[0]}">
         <div class="ficha-avatar" style="color:${tono(famN)[1]}">${esc(iniciales(p.nombre))}<span class="ficha-fam" title="${esc(famN || '')}">${icoFam(famN, 16, tono(famN)[1])}</span></div>
@@ -1293,8 +1280,7 @@
       </div>
       ${p.sin_verificar ? `<div class="marca-sinv" style="margin-top:12px">${ico('info', 18, '#5F6B73', 1.8)}<span>No pudimos confirmar que siga activa. Si hablas con ellos, edita o valora la ficha y la marca desaparece.</span></div>` : ''}
       <div class="fi-cols"><div class="fi-izq">
-      ${datos.length ? `<div class="seccion"><span class="etiqueta-sec">Contacto</span></div><div class="tarjeta">${datos.join('')}</div>` : ''}
-      ${p.notas ? `<div class="seccion"><span class="etiqueta-sec">Observaciones</span></div><div class="tarjeta"><div class="texto-bloque">${esc(p.notas)}</div></div>` : ''}
+      ${fichaEditableHTML(p, borrado || !enLinea())}
       </div><div class="fi-der">
       <div class="seccion"><span class="etiqueta-sec">Valoraciones</span>
         ${p._n ? `<span style="display:flex;align-items:center;gap:4px;font-size:15px;font-weight:600">${estrella('#E8A317', 14)}${p._media.toFixed(1).replace('.', ',')}<span style="font-weight:400;color:var(--sec)">· ${p._n}</span></span>` : ''}</div>
@@ -1326,6 +1312,112 @@
       const { error } = await sb.from('valoraciones').delete().eq('id', Number(b.dataset.borrarVal));
       if (error) return aviso('No se ha podido borrar: ' + error.message, false);
       aviso('Valoración borrada'); await cargarDatos(); pintar();
+    });
+    if (!borrado) engancharEdicion(el, p);
+  }
+
+  /* ---------------- v1.19.0 — Ficha editable ----------------
+     Cada dato se cambia en la misma ficha y se guarda solo al salir de la casilla.
+     El nombre, los oficios y «empresa cerrada» siguen en el formulario («Más cambios»). */
+  const CAMPOS_ED = {
+    personas: { k: 'Persona de contacto', ico: 'contacto' },
+    moviles: { k: 'Móvil', ico: 'tel', tipo: 'tel', multi: true, otro: 'Añadir otro móvil', copiar: true },
+    fijos: { k: 'Teléfono fijo', ico: 'tel', tipo: 'tel', multi: true, otro: 'Añadir otro fijo', copiar: true },
+    emails: { k: 'Correo', ico: 'correo', tipo: 'email', multi: true, otro: 'Añadir otro correo', copiar: true },
+    web: { k: 'Web', ico: 'web', tipo: 'url' },
+    poblacion: { k: 'Población', ico: 'pin' },
+    provincia: { k: 'Provincia' },
+    cif: { k: 'CIF', copiar: true },
+    recomendado_por: { k: 'Recomendado por' },
+    notas: { k: 'Observaciones' }
+  };
+  function normCampo(campo, txt) {
+    const s = String(txt || '').trim();
+    if (campo === 'moviles' || campo === 'fijos') return partes(s.replace(/,|\//g, ';')).map(telBonito).join('; ') || null;
+    if (campo === 'emails') return partes(s.replace(/,|\s+/g, ';')).map((x) => x.toLowerCase()).join('; ') || null;
+    if (campo === 'cif') return s.toUpperCase().replace(/[\s.-]/g, '') || null;
+    return s || null;
+  }
+  function filaEd(campo, valor, ro, otro) {
+    const c = CAMPOS_ED[campo];
+    let href = '', txt = '';
+    if (valor && c.tipo === 'tel') { href = 'tel:' + telLink(valor); txt = 'Llamar al ' + valor; }
+    if (valor && c.tipo === 'email') { href = 'mailto:' + valor; txt = 'Escribir a ' + valor; }
+    if (valor && c.tipo === 'url') { href = /^https?:/i.test(valor) ? valor : 'https://' + valor; txt = 'Abrir la web'; }
+    const icono = !c.ico || otro ? '<span class="dato-ico"></span>' : href
+      ? `<a class="dato-ico ico-${c.ico} ico-accion" href="${esc(href)}" ${c.tipo === 'url' ? 'target="_blank" rel="noopener"' : ''} aria-label="${esc(txt)}" title="${esc(txt)}">${ico(c.ico, 18, 'currentColor', 1.9)}</a>`
+      : `<span class="dato-ico ico-${c.ico}">${ico(c.ico, 18, 'currentColor', 1.9)}</span>`;
+    const attrs = c.tipo === 'tel' ? 'type="tel" inputmode="tel"'
+      : c.tipo === 'email' ? 'type="text" inputmode="email" autocapitalize="off"'
+      : c.tipo === 'url' ? 'type="text" inputmode="url" autocapitalize="off"'
+      : campo === 'cif' ? 'type="text" autocapitalize="characters"' : 'type="text"';
+    return `<div class="dato con-ico dato-ed${otro ? ' dato-otro' : ''}">${icono}
+      <label class="dato-txt"><span class="k">${esc(c.k)}</span><input class="v ed" data-campo="${campo}" ${attrs} value="${esc(valor || '')}" placeholder="${esc(otro ? c.otro : 'Añadir')}" autocomplete="off" spellcheck="false" enterkeyhint="done" ${ro ? 'readonly' : ''}></label>
+      ${valor && c.copiar ? `<button class="btn-copiar" data-copia="${esc(valor)}" aria-label="Copiar ${esc(c.k.toLowerCase())}">${ico('copiar', 16, '#26323A')}<span>Copiar</span></button>` : ''}</div>`;
+  }
+  function fichaEditableHTML(p, ro) {
+    const filas = [];
+    const una = (campo, valor) => { if (valor || !ro) filas.push(filaEd(campo, valor, ro)); };
+    const varias = (campo, lista) => {
+      lista.forEach((v) => filas.push(filaEd(campo, v, ro)));
+      if (!ro) filas.push(filaEd(campo, '', ro, lista.length > 0));
+    };
+    una('personas', p.personas);
+    varias('moviles', partes(p.moviles).map(telBonito));
+    varias('fijos', partes(p.fijos).map(telBonito));
+    varias('emails', partes(p.emails));
+    una('web', p.web); una('poblacion', p.poblacion); una('provincia', p.provincia);
+    una('cif', p.cif); una('recomendado_por', p.recomendado_por);
+    const ayuda = ro ? (p.eliminado_en ? '' : 'Sin conexión: no se puede cambiar') : 'Toca para cambiar · se guarda solo';
+    return `${filas.length ? `<div class="seccion"><span class="etiqueta-sec">Contacto</span>${ayuda ? `<span class="sec-ayuda">${ayuda}</span>` : ''}</div><div class="tarjeta">${filas.join('')}</div>` : ''}
+      ${p.notas || !ro ? `<div class="seccion"><span class="etiqueta-sec">Observaciones</span></div><div class="tarjeta"><textarea class="texto-bloque ed ed-notas" data-campo="notas" rows="2" placeholder="Añadir observaciones" aria-label="Observaciones" ${ro ? 'readonly' : ''}>${esc(p.notas || '')}</textarea></div>` : ''}`;
+  }
+  async function guardarCampo(p, campo, valor) {
+    const { data, error } = await sb.from('proveedores').update({ [campo]: valor }).eq('id', p.id).select().single();
+    if (error) { aviso('No se ha podido guardar: ' + error.message, false); return false; }
+    Object.assign(p, data); indexar();
+    return true;
+  }
+  function avisoDeshacer(txt, alDeshacer, ms = 6000) {
+    const el = document.getElementById('aviso');
+    el.innerHTML = ico('ok', 16, '#fff', 2.6) + `<span>${esc(txt)}</span><button type="button" class="aviso-deshacer">Deshacer</button>`;
+    el.hidden = false; clearTimeout(tAviso);
+    el.querySelector('.aviso-deshacer').onclick = () => { clearTimeout(tAviso); el.hidden = true; alDeshacer(); };
+    tAviso = setTimeout(() => { el.hidden = true; }, ms);
+  }
+  function engancharEdicion(el, p) {
+    const zona = el.querySelector('.fi-cols'); if (!zona) return;
+    const enFoco = () => el.contains(document.activeElement) && document.activeElement.classList.contains('ed');
+    // Se repinta la ficha (formato de teléfonos, «Llamar», casilla «Añadir otro»…) cuando ya no se está escribiendo
+    const repintar = () => {
+      if (!el.isConnected || enFoco()) return;
+      el._pendiente = false; const y = window.scrollY; pintarFicha(el, p); window.scrollTo(0, y);
+    };
+    const quizaRepintar = () => setTimeout(() => { if (el._pendiente) repintar(); }, 0);
+    const crecer = (t) => { t.style.height = 'auto'; t.style.height = (t.scrollHeight + 2) + 'px'; };
+    zona.querySelectorAll('textarea.ed').forEach((t) => { crecer(t); t.addEventListener('input', () => crecer(t)); });
+    zona.addEventListener('focusout', quizaRepintar);
+    zona.addEventListener('keydown', (e) => {
+      if (!e.target.classList || !e.target.classList.contains('ed')) return;
+      if (e.key === 'Enter' && e.target.tagName === 'INPUT') { e.preventDefault(); e.target.blur(); }
+      if (e.key === 'Escape') { e.target.value = e.target.defaultValue; e.target.blur(); }
+    });
+    zona.addEventListener('change', async (e) => {
+      const inp = e.target; if (!inp.classList || !inp.classList.contains('ed') || inp.readOnly) return;
+      const campo = inp.dataset.campo; const c = CAMPOS_ED[campo];
+      const bruto = c.multi ? [...zona.querySelectorAll(`.ed[data-campo="${campo}"]`)].map((x) => x.value).join('; ') : inp.value;
+      const nuevo = normCampo(campo, bruto); const antes = p[campo] || null;
+      if (nuevo === normCampo(campo, antes)) { el._pendiente = true; return quizaRepintar(); }
+      if (!enLinea()) { inp.value = inp.defaultValue; return aviso('Sin conexión: no se ha guardado', false); }
+      const sinvAntes = !!p.sin_verificar;
+      if (!await guardarCampo(p, campo, nuevo)) { inp.value = inp.defaultValue; return; }
+      el._pendiente = true; quizaRepintar();
+      avisoDeshacer('Cambio guardado', async () => {
+        if (!enLinea()) return aviso('Sin conexión: no se puede deshacer', false);
+        if (!await guardarCampo(p, campo, antes)) return;
+        if (sinvAntes && !p.sin_verificar) await guardarCampo(p, 'sin_verificar', true);
+        aviso('Cambio deshecho'); el._pendiente = true; quizaRepintar();
+      });
     });
   }
   function datoCopiable(k, v, href) {

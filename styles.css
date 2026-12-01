@@ -862,3 +862,22 @@ a.dato-ico.ico-accion:active { transform: scale(.92); }
 .fila-nota > span { display: -webkit-box; -webkit-box-orient: vertical; -webkit-line-clamp: 2; overflow: hidden; overflow-wrap: anywhere; }
 @media (max-width: 699px) { .columna .fila-nota { grid-column: 1 / -1; } }
 @media (min-width: 1180px) { .columna .fila-nota { grid-column: 2 / -1; grid-row: 5; margin-top: 8px; } }
+
+/* ===== v1.19.0 — Ficha editable (se guarda sola al salir de cada casilla) ===== */
+.sec-ayuda { font-size: 12px; color: var(--sec); text-align: right; }
+.dato-ed { cursor: text; }
+.dato-ed .dato-txt { cursor: text; }
+.dato-ed .ed { width: 100%; border: 0; outline: none; background: transparent; color: var(--tinta); font: inherit; font-size: 16px; padding: 3px 6px; margin: -3px -6px; border-radius: 8px; text-align: left; min-height: 30px; }
+.dato-ed .ed::placeholder, .ed-notas::placeholder { color: #A39A93; }
+.dato-ed .ed:not([readonly]):hover { background: var(--suave); }
+.dato-ed .ed:focus { background: #fff; box-shadow: 0 0 0 2px var(--acento); }
+.dato-ed .ed[readonly] { cursor: default; }
+.dato-otro { min-height: 46px; }
+.dato-otro .k { display: none; }
+.dato-otro .ed { font-size: 15px; }
+.dato-ico:empty { background: transparent; }
+.ico-web { background: #EEF0F2; color: #5F6B73; }
+.ed-notas { display: block; width: 100%; border: 0; outline: none; background: transparent; color: var(--tinta); font-family: inherit; resize: none; overflow: hidden; min-height: 48px; box-sizing: border-box; }
+.ed-notas:not([readonly]):hover { background: var(--suave); }
+.ed-notas:focus { background: #fff; box-shadow: inset 0 0 0 2px var(--acento); border-radius: var(--radio); }
+.aviso-deshacer { margin-left: 6px; border: 0; background: rgba(255, 255, 255, .18); color: #fff; font: inherit; font-weight: 700; border-radius: 16px; padding: 6px 12px; cursor: pointer; }

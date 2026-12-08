@@ -1,5 +1,5 @@
 /* =====================================================================
-   Contacta — app de proveedores de Bosch Pascual, RECOP y Munné
+   Contacta — app de proveedores de Bosch Pascual, RECOP, Munné y Conscat
    Vanilla JS + Supabase. Un solo archivo para que sea fácil de mantener
    desde la web de GitHub.
    ===================================================================== */
@@ -327,7 +327,7 @@
 
   /* ---------------- Saludo de los logos (cada 2-3 minutos) ---------------- */
   // Un pequeño gesto de los logos de la cabecera para que la herramienta se sienta viva
-  // Cada 30 s, uno de los logos (uno de los tres de empresa o el de Contacta, al azar y sin repetir
+  // Cada 30 s, uno de los logos (uno de los cuatro de empresa o el de Contacta, al azar y sin repetir
   // el anterior) hace un gesto amigable: salto, balanceo, latido o saludo.
   function programarSaludo() {
     if (window.matchMedia && window.matchMedia('(prefers-reduced-motion: reduce)').matches) return;
@@ -471,7 +471,7 @@
     el.className = ''; el.hidden = false; el.innerHTML = '<div class="p-escena"></div>';
     el.onclick = terminar;
     const cargar = (src) => new Promise((ok) => { const im = new Image(); im.onload = () => ok(im); im.onerror = () => ok(null); im.src = src; });
-    Promise.all([cargar(IMG.bp), cargar(IMG.munne), cargar(IMG.recop)]).then((ims) => {
+    Promise.all([cargar(IMG.bp), cargar(IMG.munne), cargar(IMG.recop), cargar(IMG.conscat)]).then((ims) => {
       if (fin) return;
       let html = '';
       try { html = escenaPortada(ims); } catch (e) { console.warn(e); html = ''; }
@@ -482,16 +482,16 @@
     });
     setTimeout(() => { if (!fin) terminar(); }, 6000);
   }
-  // Los tres logos se deshacen en partículas y se recomponen en la «C» del icono de Contacta.
+  // Los cuatro logos se deshacen en partículas y se recomponen en la «C» del icono de Contacta.
   function escenaPortada(ims) {
     if (ims.some((im) => !im)) return '';
     const AN = 160, HUECO = 18, CX = 195, CY = 270, ESC = 180 / 108;
     let s = 7; const azar = () => (s = (s * 16807) % 2147483647) / 2147483647;
     const altos = ims.map((im) => Math.round(im.naturalHeight * AN / im.naturalWidth));
     let y = Math.round(290 - (altos.reduce((a, b) => a + b, 0) + HUECO * 2) / 2);
-    const logos = [], fuente = { bp: [], muR: [], muG: [], rc: [] };
-    ['bp', 'mu', 'rc'].forEach((k, i) => {
-      const h = altos[i], x = CX - AN / 2, paso = k === 'mu' ? 3 : 4;
+    const logos = [], fuente = { bp: [], muR: [], muG: [], rc: [], csR: [], csN: [] };
+    ['bp', 'mu', 'rc', 'cs'].forEach((k, i) => {
+      const h = altos[i], x = CX - AN / 2, paso = (k === 'mu' || k === 'cs') ? 3 : 4;
       logos.push({ x, y, h });
       const c = document.createElement('canvas'); c.width = AN; c.height = h;
       const cx = c.getContext('2d'); cx.drawImage(ims[i], 0, 0, AN, h);
@@ -499,7 +499,10 @@
       for (let yy = 1; yy < h; yy += paso) for (let xx = 1; xx < AN; xx += paso) {
         const j = (yy * AN + xx) * 4; if (d[j + 3] < 150) continue;
         const p = [x + xx - 2, y + yy - 2, `rgb(${d[j]},${d[j + 1]},${d[j + 2]})`];
-        if (k === 'mu') ((d[j] > 150 && d[j + 1] < 110) ? fuente.muR : fuente.muG).push(p); else fuente[k].push(p);
+        const rojo = d[j] > 150 && d[j + 1] < 110;
+        if (k === 'mu') (rojo ? fuente.muR : fuente.muG).push(p);
+        else if (k === 'cs') (rojo ? fuente.csR : fuente.csN).push(p);
+        else fuente[k].push(p);
       }
       y += h + HUECO;
     });
@@ -509,12 +512,14 @@
     const enIcono = (u, v) => { const uu = 52 + (u - 52.5) * 0.86, vv = 54 + (v - 52) * 0.86; return [CX + (uu - 54) * ESC, CY + (vv - 54) * ESC]; };
     const arco = (a0, a1) => { const a = (a0 + azar() * (a1 - a0)) * Math.PI / 180, r = 23.5 + azar() * 11; return enIcono(52 + r * Math.cos(a), 52 - r * Math.sin(a)); };
     const punto = () => { const a = azar() * 6.283, r = Math.sqrt(azar()) * 5.6; return enIcono(80 + r * Math.cos(a), 52 + r * Math.sin(a)); };
-    const N = 190, rojos = fuente.muR.slice(0, 130), abajo = rojos.concat(fuente.muG.slice(50, 50 + N - rojos.length));
+    // Abajo: el rojo de Munné y el de Conscat; el punto: el negro de Conscat y el gris de Munné
+    const N = 190, rojos = fuente.muR.slice(0, 95).concat(fuente.csR.slice(0, 95)), abajo = rojos.concat(fuente.muG.slice(25, 25 + N - rojos.length));
+    const enPunto = fuente.csN.slice(0, 25).concat(fuente.muG.slice(0, 50 - Math.min(25, fuente.csN.length)));
     const grupos = [
       [fuente.bp.slice(0, N), () => arco(51, 129), '#0BB4D2'],
       [fuente.rc.slice(0, N), () => arco(139, 221), '#B4BD1F'],
       [abajo, () => arco(231, 311), '#F7334A'],
-      [fuente.muG.slice(0, 50), punto, '#35383E']
+      [enPunto, punto, '#35383E']
     ];
     const minX = CX - AN / 2, INI = 0.55, BARRIDO = 0.6, FIN = 2.35;
     let parts = '';
@@ -543,8 +548,9 @@
         <img src="${IMG.bp}" alt="Bosch Pascual" style="height:48px">
         <img src="${IMG.recop}" alt="RECOP" style="height:40px">
         <img src="${IMG.munne}" alt="Munné" style="height:34px">
+        <img src="${IMG.conscat}" alt="Conscat" style="height:24px">
       </div>
-      <div style="text-align:center"><h1 class="titulo logo-titulo"><img src="marca/contacta_horizontal_blanco.svg" alt="Contacta" class="logo-acceso"></h1><div style="color:var(--sec);margin-top:6px">Proveedores de Bosch Pascual, RECOP y Munné</div></div>
+      <div style="text-align:center"><h1 class="titulo logo-titulo"><img src="marca/contacta_horizontal_blanco.svg" alt="Contacta" class="logo-acceso"></h1><div style="color:var(--sec);margin-top:6px">Proveedores de Bosch Pascual, RECOP, Munné y Conscat</div></div>
       <form class="acceso-caja" id="f-acceso" novalidate>
         <div class="form-grupo">
           <div class="campo"><label for="a-email" class="oculto-vis">Correo de empresa</label><input id="a-email" type="email" autocomplete="username" placeholder="nombre@boschpascual.com" required></div>
@@ -553,7 +559,7 @@
         <div id="a-error" class="error-txt" style="padding:0 4px" hidden></div>
         <button class="btn-lleno ancho" type="submit">${titulos[modoAcceso]}</button>
         ${modoAcceso === 'entrar' ? `<button type="button" class="enlace" data-m="registro">¿Es tu primera vez? Crear cuenta</button><button type="button" class="enlace" data-m="olvido">He olvidado la contraseña</button>` : `<button type="button" class="enlace" data-m="entrar">Ya tengo cuenta: entrar</button>`}
-        <div class="ayuda" style="padding:4px;text-align:center">Solo con correo @boschpascual.com, @recop.net o @cmunne.com.</div>
+        <div class="ayuda" style="padding:4px;text-align:center">Solo con correo @boschpascual.com, @recop.net, @cmunne.com o @conscat.cat.</div>
       </form></main>`;
     $app.querySelectorAll('[data-m]').forEach((b) => b.onclick = () => { modoAcceso = b.dataset.m; pintarAcceso(); });
     const err = (t) => { const e = document.getElementById('a-error'); e.textContent = t; e.hidden = !t; };
@@ -561,7 +567,7 @@
       ev.preventDefault(); err('');
       const email = document.getElementById('a-email').value.trim().toLowerCase();
       const pass = (document.getElementById('a-pass') || {}).value || '';
-      if (!CFG.dominios.includes(email.split('@')[1] || '')) return err('Usa tu correo de empresa: @boschpascual.com, @recop.net o @cmunne.com.');
+      if (!CFG.dominios.includes(email.split('@')[1] || '')) return err('Usa tu correo de empresa: @boschpascual.com, @recop.net, @cmunne.com o @conscat.cat.');
       const btn = ev.submitter || ev.target.querySelector('[type=submit]'); btn.disabled = true;
       try {
         if (modoAcceso === 'entrar') {
@@ -619,7 +625,7 @@
     $barra.innerHTML = `
       <button type="button" class="b-menu" aria-label="Abrir menú">${ICO_MENU}</button>
       <a class="a-inicio b-logo" href="#/" title="Ir al inicio"><img class="logo-cab" src="marca/contacta_horizontal_blanco.svg" alt="Contacta"></a>
-      <a class="logos-mini a-inicio" href="#/" title="Ir al inicio"><img src="${IMG.bpLinea}" alt="Bosch Pascual"><img src="${IMG.recop}" alt="RECOP"><img src="${IMG.munne}" alt="Munné"></a>
+      <a class="logos-mini a-inicio" href="#/" title="Ir al inicio"><img src="${IMG.bpLinea}" alt="Bosch Pascual"><img src="${IMG.recop}" alt="RECOP"><img src="${IMG.munne}" alt="Munné"><img src="${IMG.conscat}" alt="Conscat"></a>
       <div class="b-der">
         <a class="b-anadir" href="#/alta" aria-label="Añadir proveedor" title="Añadir proveedor">${ico('mas', 20, '#fff', 2.4)}</a>
         <a class="b-yo" href="#/cuenta" title="${esc(correo || 'Mi cuenta')}">${esc(ini)}</a>
@@ -1584,7 +1590,7 @@
         <div id="alta-obra" hidden><div class="campo" style="border-top:.5px solid var(--linea)"><label for="c-obra">Obra</label><input id="c-obra" placeholder="Opcional"></div>
         <div class="ayuda" style="padding:6px 16px 0">Contará como tu valoración. Valora el trabajo de la empresa, no a personas.</div></div></div>`}
       <div id="f-error" class="error-txt" hidden></div>
-      ${editar ? '' : `<div class="ayuda" style="padding-top:18px">Lo verá todo el equipo de Bosch Pascual, RECOP y Munné.</div>`}
+      ${editar ? '' : `<div class="ayuda" style="padding-top:18px">Lo verá todo el equipo de Bosch Pascual, RECOP, Munné y Conscat.</div>`}
       <div style="padding:18px 20px 0"><button class="btn-lleno ancho" type="submit">Guardar</button></div>
       </form><div style="height:40px"></div>`;
     const pintarChips = () => {

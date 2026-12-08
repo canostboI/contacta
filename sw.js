@@ -1,9 +1,9 @@
 // Service worker de Contacta: guarda la app para que abra sin conexión.
 // Los datos de proveedores los guarda la propia app (localStorage), no este archivo.
-const CACHE = 'contacta-v1.20.0';
+const CACHE = 'contacta-v1.21.0';
 const SHELL = [
   './', './index.html', './styles.css', './app.js', './config.js', './manifest.webmanifest',
-  './img.js', './favicon.ico',
+  './img.js', './i18n.js', './favicon.ico',
   './marca/contacta_horizontal_blanco.svg', './marca/contacta_horizontal_oscuro.svg', './marca/contacta_icono_blanco.svg', './marca/contacta_icono_cuadrado_blanco.svg', './marca/contacta_icono_blanco_192.png', './marca/contacta_icono_blanco_512.png',
   'https://cdn.jsdelivr.net/npm/@supabase/supabase-js@2.45.4/dist/umd/supabase.min.js'
 ];

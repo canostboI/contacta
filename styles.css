@@ -889,3 +889,19 @@ a.dato-ico.ico-accion:active { transform: scale(.92); }
 @media (max-width: 699px) {
   #barra .logos-mini img[alt="Conscat"] { height: auto; max-height: 9px; }
 }
+
+/* =====================================================================
+   v1.21.0 — Idioma: botón ES | CA (barra, menú lateral y pantalla de acceso)
+   ===================================================================== */
+.idioma { display: inline-flex; align-items: center; padding: 3px; gap: 2px; border-radius: 999px; background: var(--campo); border: 1px solid var(--linea); }
+.idioma button { min-width: 36px; height: 30px; padding: 0 9px; border: 0; border-radius: 999px; background: transparent; color: var(--sec); font: inherit; font-size: 13px; font-weight: 700; letter-spacing: .4px; cursor: pointer; }
+.idioma button:hover { color: var(--tinta-fuerte); }
+.idioma button.on { background: var(--blanco); color: var(--acento); box-shadow: 0 1px 3px rgba(15, 27, 33, .14); cursor: default; }
+.idioma-oscuro { background: rgba(255, 255, 255, .08); border-color: rgba(255, 255, 255, .14); }
+.idioma-oscuro button { color: rgba(255, 255, 255, .7); }
+.idioma-oscuro button:hover { color: #fff; }
+.idioma-oscuro button.on { background: var(--acento); color: #fff; }
+#menu .m-idioma { display: flex; align-items: center; justify-content: space-between; gap: 10px; margin-top: auto; padding: 18px 14px 4px; font-size: 14px; color: rgba(255, 255, 255, .7); }
+@media (max-width: 859px) { #barra .idioma-barra { display: none; } } /* en pantallas estrechas, el botón está en el menú ☰ */
+.acceso { position: relative; }
+.acceso-idioma { position: absolute; top: calc(14px + env(safe-area-inset-top)); right: 16px; }

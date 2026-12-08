@@ -27,14 +27,17 @@
   const tel9 = (s) => { let d = digitos(s); if (d.startsWith('0034')) d = d.slice(4); else if (d.startsWith('34') && d.length === 11) d = d.slice(2); return d; };
   const telBonito = (s) => { const d = tel9(s); return d.length === 9 ? `+34 ${d.slice(0, 3)} ${d.slice(3, 6)} ${d.slice(6)}` : String(s || '').trim(); };
   const telLink = (s) => { const d = tel9(s); return d.length === 9 ? '+34' + d : digitos(s); };
+  // v1.21.0 — idioma (i18n.js): CA = catalán; T() traduce los textos que no se pintan en pantalla
+  const I18 = window.I18N || { lang: 'es', T: (x) => x, boton: () => '', locale: 'es-ES' };
+  const CA = I18.lang === 'ca', T = I18.T;
   const hace = (iso) => {
     const m = Math.round((Date.now() - new Date(iso).getTime()) / 60000);
-    if (m < 1) return 'ahora'; if (m < 60) return `hace ${m} min`;
-    const h = Math.round(m / 60); if (h < 24) return `hace ${h} h`;
-    const d = Math.round(h / 24); if (d < 31) return `hace ${d} día${d === 1 ? '' : 's'}`;
-    return new Date(iso).toLocaleDateString('es-ES', { month: 'short', year: 'numeric' });
+    if (m < 1) return CA ? 'ara' : 'ahora'; if (m < 60) return CA ? `fa ${m} min` : `hace ${m} min`;
+    const h = Math.round(m / 60); if (h < 24) return CA ? `fa ${h} h` : `hace ${h} h`;
+    const d = Math.round(h / 24); if (d < 31) return CA ? `fa ${d} ${d === 1 ? 'dia' : 'dies'}` : `hace ${d} día${d === 1 ? '' : 's'}`;
+    return new Date(iso).toLocaleDateString(I18.locale, { month: 'short', year: 'numeric' });
   };
-  const fecha = (iso) => new Date(iso).toLocaleDateString('es-ES', { day: 'numeric', month: 'short', year: 'numeric' });
+  const fecha = (iso) => new Date(iso).toLocaleDateString(I18.locale, { day: 'numeric', month: 'short', year: 'numeric' });
   const debounce = (fn, ms) => { let t; return (...a) => { clearTimeout(t); t = setTimeout(() => fn(...a), ms); }; };
   const ancho = () => window.matchMedia('(min-width: 960px)').matches;
   const escritorio = () => window.matchMedia('(min-width: 1024px)').matches; // menú lateral fijo
@@ -90,7 +93,8 @@
     'Servicios técnicos y control': 'M4 20h16M7 20V10l5-6 5 6v10M10 14h4',
     'Seguridad, limpieza y residuos': 'M12 3l8 3v6c0 5-3.5 8-8 9-4.5-1-8-4-8-9V6z'
   };
-  const icoFam = (famNombre, sz = 20, color = 'currentColor') => `<svg width="${sz}" height="${sz}" viewBox="0 0 24 24" fill="none" stroke="${color}" stroke-width="1.6" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="${ICO_FAM[famNombre] || 'M4 4h16v16H4z'}"/></svg>`;
+  const FAM_ES = {}; // v1.21.0 — nombre en catalán → nombre en castellano (para el icono)
+  const icoFam = (famNombre, sz = 20, color = 'currentColor') => `<svg width="${sz}" height="${sz}" viewBox="0 0 24 24" fill="none" stroke="${color}" stroke-width="1.6" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="${ICO_FAM[famNombre] || ICO_FAM[FAM_ES[famNombre]] || 'M4 4h16v16H4z'}"/></svg>`;
 
   /* ---------------- Avisos y hojas ---------------- */
   let tAviso;
@@ -206,7 +210,19 @@
   const VACIAS = new Set(['sl', 's', 'l', 'sa', 'slu', 'sau', 'scp', 'cb', 'sll', 'y', 'i', 'de', 'del', 'la', 'el', 'les', 'los', 'las', 'd', 'e']);
   const palabras = (s) => norm(s).split(' ').filter((w) => w && !VACIAS.has(w));
 
+  // v1.21.0 — Oficios y familias: se muestran en el idioma elegido (nombre_ca), pero se buscan siempre
+  // por el nombre en castellano, el nombre en catalán y los sinónimos (jerga incluida).
+  const txtOf = (o) => [o.nombre_es || o.nombre, o.nombre_ca, ...(o.sinonimos || [])].filter(Boolean).join(' ');
+  const txtFam = (f) => [f.nombre_es || f.nombre, f.nombre_ca].filter(Boolean).join(' ');
+  function nombresIdioma() {
+    [...D.familias, ...D.oficios].forEach((x) => {
+      if (x.nombre_es == null) x.nombre_es = x.nombre;
+      x.nombre = CA && x.nombre_ca ? x.nombre_ca : x.nombre_es;
+    });
+    D.familias.forEach((f) => { FAM_ES[f.nombre] = f.nombre_es; });
+  }
   function indexar() {
+    nombresIdioma();
     const fam = new Map(D.familias.map((f) => [f.id, f]));
     const of = new Map(D.oficios.map((o) => [o.id, o]));
     const usu = new Map(D.usuarios.map((u) => [u.id, u]));
@@ -230,7 +246,7 @@
       p._ofs = ofs; p._vals = vs; p._media = media; p._n = conE.length; p._ncom = vs.length - conE.length; p._trab = conE.length > 0;
       p._fam = famP ? famP.nombre : '';
       p._wNombre = palabras(p.nombre);
-      p._wOf = palabras(ofs.map((o) => o.nombre + ' ' + (o.sinonimos || []).join(' ')).join(' '));
+      p._wOf = palabras(ofs.map(txtOf).join(' '));
       p._wResto = palabras([p.personas, p.emails, p.web, p.poblacion, p.provincia, p.notas, p.cif, p.recomendado_por, vs.map((v) => v.obra || '').join(' ')].join(' '));
       p._tels = [...partes(p.moviles), ...partes(p.fijos)].map(tel9);
       porId.set(p.id, p);
@@ -544,6 +560,7 @@
     listaMontada = false;
     const titulos = { entrar: 'Entrar', registro: 'Crear cuenta', olvido: 'Recuperar contraseña' };
     $app.innerHTML = `<main class="acceso">
+      <div class="acceso-idioma">${I18.boton()}</div>
       <div class="acceso-logos">
         <img src="${IMG.bp}" alt="Bosch Pascual" style="height:48px">
         <img src="${IMG.recop}" alt="RECOP" style="height:40px">
@@ -621,12 +638,14 @@
         <hr>
         ${esAdmin() ? item('admin', '#/admin', 'ajustes', 'Administración', '<small>Solo administradores</small>') : ''}
         ${item('cuenta', '#/cuenta', 'contacto', 'Mi cuenta / Salir')}
-      </nav>`;
+      </nav>
+      <div class="m-idioma"><span>Idioma</span>${I18.boton('idioma-oscuro')}</div>`;
     $barra.innerHTML = `
       <button type="button" class="b-menu" aria-label="Abrir menú">${ICO_MENU}</button>
       <a class="a-inicio b-logo" href="#/" title="Ir al inicio"><img class="logo-cab" src="marca/contacta_horizontal_blanco.svg" alt="Contacta"></a>
       <a class="logos-mini a-inicio" href="#/" title="Ir al inicio"><img src="${IMG.bpLinea}" alt="Bosch Pascual"><img src="${IMG.recop}" alt="RECOP"><img src="${IMG.munne}" alt="Munné"><img src="${IMG.conscat}" alt="Conscat"></a>
       <div class="b-der">
+        ${I18.boton('idioma-barra')}
         <a class="b-anadir" href="#/alta" aria-label="Añadir proveedor" title="Añadir proveedor">${ico('mas', 20, '#fff', 2.4)}</a>
         <a class="b-yo" href="#/cuenta" title="${esc(correo || 'Mi cuenta')}">${esc(ini)}</a>
       </div>`;
@@ -1075,8 +1094,8 @@
     const toks = palabras(E.q);
     // 1. Categorías: oficios y familias cuyo nombre o sinónimos coinciden
     const casa = (ws) => toks.length && toks.every((t) => puntuaToken(t, ws) >= 2);
-    const ofsHit = oficiosVivos().filter((o) => casa(palabras(o.nombre + ' ' + (o.sinonimos || []).join(' ')))).filter((o) => C.porOf.get(o.id));
-    const famsHit = familiasOrden().filter((f) => casa(palabras(f.nombre)) && C.porFam.get(f.id));
+    const ofsHit = oficiosVivos().filter((o) => casa(palabras(txtOf(o)))).filter((o) => C.porOf.get(o.id));
+    const famsHit = familiasOrden().filter((f) => casa(palabras(txtFam(f))) && C.porFam.get(f.id));
     const idsOf = new Set(ofsHit.map((o) => o.id));
     // 2. Proveedores de esas categorías  ·  3. Otras coincidencias con proveedores
     const res = buscar(E.q, base);
@@ -1456,7 +1475,7 @@
     partes(p.emails).forEach((m) => v.push(`EMAIL;TYPE=WORK:${l(m)}`));
     if (p.web) v.push(`URL:${l(p.web)}`);
     if (p.poblacion || p.provincia) v.push(`ADR;TYPE=WORK:;;;${l(p.poblacion)};${l(p.provincia)};;España`);
-    v.push(`NOTE:${l('Proveedor de Contacta' + (p.personas ? ' · Contacto: ' + p.personas : ''))}`, 'END:VCARD');
+    v.push(`NOTE:${l(T('Proveedor de Contacta') + (p.personas ? ' · ' + T('Contacto: ') + p.personas : ''))}`, 'END:VCARD');
     return v.join('\r\n');
   }
   const archivoVcf = (p) => new File([vcfDe(p)], (p.nombre.replace(/[^\w\- ]+/g, '').trim() || 'proveedor') + '.vcf', { type: 'text/vcard' });
@@ -1469,10 +1488,10 @@
   function textoFicha(p) {
     const t = [p.nombre];
     if (p._ofs.length) t.push(p._ofs.map((o) => o.nombre).join(', '));
-    if (p.personas) t.push('Contacto: ' + p.personas);
-    [...partes(p.moviles), ...partes(p.fijos)].forEach((x) => t.push('Tel: ' + telBonito(x)));
-    partes(p.emails).forEach((x) => t.push('Email: ' + x));
-    if (p.web) t.push('Web: ' + p.web);
+    if (p.personas) t.push(T('Contacto: ') + p.personas);
+    [...partes(p.moviles), ...partes(p.fijos)].forEach((x) => t.push(T('Tel: ') + telBonito(x)));
+    partes(p.emails).forEach((x) => t.push(T('Email: ') + x));
+    if (p.web) t.push(T('Web: ') + p.web);
     if (p.poblacion || p.provincia) t.push([p.poblacion, p.provincia].filter(Boolean).join(', '));
     return t.join('\n');
   }
@@ -1490,7 +1509,7 @@
       <div class="tarjeta" style="margin-top:10px"><div class="texto-bloque">${esc(texto)}</div></div>
       <div style="display:grid;grid-template-columns:1fr 1fr;gap:8px;margin:12px 20px 0">
         <button class="btn-blanco" id="sh-copiar">${ico('copiar', 18, '#26323A')}Copiar</button>
-        <a class="btn-blanco" href="mailto:?subject=${encodeURIComponent('Proveedor: ' + p.nombre)}&body=${encodeURIComponent(texto)}">${ico('correo', 18, '#26323A')}Enviar por correo</a>
+        <a class="btn-blanco" href="mailto:?subject=${encodeURIComponent(T('Proveedor: ') + p.nombre)}&body=${encodeURIComponent(texto)}">${ico('correo', 18, '#26323A')}Enviar por correo</a>
       </div>`, (h) => {
       h.querySelector('[data-c]').onclick = cerrarHoja;
       h.querySelector('#sh-copiar').onclick = async (e) => { if (await copiarTexto(texto)) marcarCopiado(e.currentTarget, true); };
@@ -1612,7 +1631,7 @@
         pon('c-web', d.web); pon('c-cif', d.cif); pon('c-poblacion', d.poblacion); pon('c-provincia', d.provincia); pon('c-notas', d.notas);
         let ofTxt = '';
         if (d.oficio) {
-          const o = oficiosVivos().find((x) => x.nombre.toLowerCase() === String(d.oficio).toLowerCase());
+          const o = oficiosVivos().find((x) => [x.nombre_es, x.nombre_ca, x.nombre].some((n) => n && n.toLowerCase() === String(d.oficio).toLowerCase()));
           if (o && !st.ofs.includes(o.id)) { st.ofs.push(o.id); pintarChips(); }
           if (o) ofTxt = ' Oficio sugerido: ' + o.nombre + '.';
         }
@@ -1712,7 +1731,7 @@
       const bar = h.querySelector('#ho-bar');
       if (q) {
         const nq = palabras(q);
-        const res = oficiosVivos().map((o) => ({ o, s: nq.reduce((s, t) => s + Math.max(puntuaToken(t, palabras(o.nombre)) * 2, puntuaToken(t, palabras((o.sinonimos || []).join(' ')))), 0), ok: nq.every((t) => puntuaToken(t, palabras(o.nombre + ' ' + (o.sinonimos || []).join(' ')))) }))
+        const res = oficiosVivos().map((o) => ({ o, s: nq.reduce((s, t) => s + Math.max(puntuaToken(t, palabras([o.nombre_es, o.nombre_ca].join(' '))) * 2, puntuaToken(t, palabras((o.sinonimos || []).join(' ')))), 0), ok: nq.every((t) => puntuaToken(t, palabras(txtOf(o)))) }))
           .filter((x) => x.ok).sort((a, b) => b.s - a.s).slice(0, 12);
         bar.innerHTML = `<button class="btn-texto" data-c>Cancelar</button><div class="hoja-titulo">Oficio</div><span></span>`;
         cuerpo.innerHTML = `<div class="tarjeta" style="margin-top:8px">${res.map((x) => `<div class="fila"><button class="fila-enlace" data-of="${x.o.id}"><div class="fila-txt"><div class="fila-nombre">${esc(x.o.nombre)}</div><div class="fila-meta">${esc((IDX.fam.get(x.o.familia_id) || {}).nombre || '')}</div></div></button></div>`).join('') || '<div class="texto-bloque" style="color:var(--sec)">Ningún oficio coincide.</div>'}</div>
@@ -1993,7 +2012,7 @@
         <div class="ayuda">Copia la base entera con todas las columnas para pegarla en un Excel de copia de seguridad.</div>`;
       z.querySelector('#exp').onclick = async (e) => {
         const cab = ['ID', 'EMPRESA', 'OFICIOS', 'PERSONA', 'MÓVIL', 'FIJO', 'EMAIL', 'WEB', 'POBLACIÓN', 'PROVINCIA', 'CIF', 'NOTAS', 'ESTADO', 'SIN VERIFICAR', 'VALORACIÓN', 'Nº VALORACIONES'];
-        const filas = vivos().map((p) => [p.id, p.nombre, p._ofs.map((o) => o.nombre).join('; '), p.personas, p.moviles, p.fijos, p.emails, p.web, p.poblacion, p.provincia, p.cif, p.notas, p.estado, p.sin_verificar ? 'sí' : 'no', p._n ? p._media.toFixed(1) : '', p._n]);
+        const filas = vivos().map((p) => [p.id, p.nombre, p._ofs.map((o) => o.nombre_es || o.nombre).join('; '), p.personas, p.moviles, p.fijos, p.emails, p.web, p.poblacion, p.provincia, p.cif, p.notas, p.estado, p.sin_verificar ? 'sí' : 'no', p._n ? p._media.toFixed(1) : '', p._n]);
         const txt = [cab, ...filas].map((f) => f.map((c) => String(c == null ? '' : c).replace(/[\t\n]/g, ' ')).join('\t')).join('\n');
         if (await copiarTexto(txt)) { marcarCopiado(e.currentTarget, true); aviso(`${filas.length} proveedores copiados`); }
       };
@@ -2014,7 +2033,7 @@
         let r;
         if (nuevos.length) { r = await sb.from('proveedor_oficios').insert(nuevos); if (r.error) return aviso(r.error.message, false); }
         if (provs.length) { r = await sb.from('proveedor_oficios').delete().eq('oficio_id', srcId); if (r.error) return aviso(r.error.message, false); }
-        r = await sb.from('oficios').update({ sinonimos: [...new Set([...(dst.sinonimos || []), src.nombre, ...(src.sinonimos || [])])] }).eq('id', dst.id); if (r.error) return aviso(r.error.message, false);
+        r = await sb.from('oficios').update({ sinonimos: [...new Set([...(dst.sinonimos || []), src.nombre_es || src.nombre, ...(src.nombre_ca ? [src.nombre_ca] : []), ...(src.sinonimos || [])])] }).eq('id', dst.id); if (r.error) return aviso(r.error.message, false);
         r = await sb.from('oficios').update({ redirige_a: dst.id, nuevo: false }).eq('id', srcId); if (r.error) return aviso(r.error.message, false);
         cerrarHoja(); aviso('Oficio fusionado'); await cargarDatos(); despues();
       };
